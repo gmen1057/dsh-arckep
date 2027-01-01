@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - Unreleased
+
+- Use the selected Arckép model's own search in Automatic when supported. An explicit DSH search provider replaces it.
+- Offer Arckép search and page retrieval in DSH's standard web settings. Only media uses on-demand MCP tools and remains off until enabled.
+- Request a fresh device code after updating. Older grants keep their permissions.
+
 ## [1.0.1] - Unreleased
 
 - Connect without entering a ruble amount. All agents in the profile can use the available wallet balance for permitted operations.

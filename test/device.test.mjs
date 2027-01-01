@@ -28,7 +28,7 @@ test('Host polls by secret, displays only a pinned URL and public code, then sav
   assert.equal(f.storage.get(KEY_NAME), KEY)
   assert.deepEqual(f.intervals, [5000, 5000, 10000])
   assert.deepEqual(f.calls.map(c => c.init.method), ['POST', 'POST', 'POST', 'POST', 'POST', 'GET', 'GET', 'GET'])
-  assert.deepEqual(JSON.parse(f.calls[0].init.body), { name: 'DeepSeek Harness', protocol: 2 })
+  assert.deepEqual(JSON.parse(f.calls[0].init.body), { name: 'DeepSeek Harness', protocol: 3 })
   assert.deepEqual(JSON.parse(f.calls[1].init.body), { device_code: CODE })
   assert.equal(f.calls[1].init.headers.authorization, undefined)
   assert.equal(f.calls[4].init.body, undefined)
@@ -107,7 +107,7 @@ test('an interactive switch waits for a background check', async t => {
 for (const offline of [false, true]) test('disconnect revokes this device only, offline=' + offline, async t => {
   const f = await fixture(t, { connected: true })
   await f.run('check')
-  assert.equal(f.tools.size, 2)
+  assert.equal(f.tools.size, 1)
   if (offline) f.routes['/api/v1/dsh/device'] = () => { throw new TypeError('lost') }
   const stop = f.run('disconnect')
   assert.equal(f.providers.size, 0)

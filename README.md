@@ -2,7 +2,7 @@
 
 English | [Русский](README.ru.md)
 
-Connect [Arckép](https://arckep.ru/dsh) to [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH). Choose a chat model, see its ruble rates and follow the wallet balance and spending. Media tools and web search are optional.
+Connect [Arckép](https://arckep.ru/dsh) to [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH). Choose a chat model, see its ruble rates and follow the wallet balance and spending. Models can use their own search by default. Media tools are optional.
 
 > **Unofficial.** This community plugin is not made by, endorsed by or affiliated with
 > DeepSeek. You need your own Arckép account.
@@ -11,7 +11,7 @@ Connect [Arckép](https://arckep.ru/dsh) to [DeepSeek Harness](https://github.co
 
 ## Install or upgrade
 
-This is the 1.0.1 release candidate. For pre-release testing, install https://arckep.ru/dsh/dsh-arckep-1.0.1.tgz in Add plugin and request a fresh code. Until release, npm may still supply the older balance widget. Target versions are DSH 0.4.0-rc.2 and Node.js 24.22.3 or later in the 24 series, or Node.js 26.13.1 and newer. Run these commands after release in the same profile where you use DSH.
+This is the 1.1.0 release candidate. For pre-release testing, install https://arckep.ru/dsh/dsh-arckep-1.1.0.tgz in Add plugin and request a fresh code. Until release, npm may still supply the older balance widget. Target versions are DSH 0.4.0-rc.2 and Node.js 24.22.3 or later in the 24 series, or Node.js 26.13.1 and newer. Run these commands after release in the same profile where you use DSH.
 
 ```sh
 dsh plugin --profile web add dsh-arckep
@@ -26,7 +26,7 @@ Desktop uses a separate profile. Launch it once, fully quit, install with the ap
 
 1. Enter your DSH Web session using the local launcher link. A DeepSeek model key is optional for this plugin. If DSH offers DeepSeek sign-in, skip it or return to Plugins.
 2. Choose **Plugins → dsh-arckep → Connect Arckép**. Alternatively click the balance badge or open **Settings → Arckép**. Follow the link shown with the code. For a remote Host, visit [arckep.ru/dsh](https://arckep.ru/dsh) on another device and type the same code.
-3. Check the code, payer and device in Arckép. Media and web tools are disabled by default. Only enable what your agent may use. Approve the connection once. The code lasts up to ten minutes.
+3. Check the code, payer and device in Arckép. Media is off by default. Enable it only if your agent needs it. Approve the connection once. The code lasts up to ten minutes.
 4. Choose **Arckép** in the chat model picker. **Settings → Arckép** shows current prices and sets the default for new chats. The plugin may choose DeepSeek Flash automatically if the profile is empty and the model is available. It preserves existing choices where another provider is configured or the state is unclear.
 
 The catalog comes from Arckép, including available Claude models. Image input and reasoning levels vary by model. Leaving reasoning unset uses the service default. The displayed input and output rates are per million tokens. Cache, time of day and long context may change the rate. A conversation can take several requests.
@@ -35,14 +35,18 @@ The catalog comes from Arckép, including available Claude models. Image input a
 
 Click the amount in the header or sidebar for the wallet balance, device spending and pending reservations. The 30-day spending summary can differ from lifetime spending.
 
-Use the [device page](https://arckep.ru/dsh) to change permissions. Media connects the agent to other Arckép models via MCP. Paid web search and page retrieval through Arckép are optional and leave your existing search tools in place. In **Settings → Arckép** you can independently pause media or web access for the profile. Refresh the card after changing permissions. In a standard agent session on an Arckép model, ask the agent to use Arckép media or Arckép search. DSH loads the tool schemas on demand. Restricted presets can hide tools. Other providers and DSH's built-in search keep their own settings and billing.
+**Search.** On **Automatic**, Arckép chat models can decide when to use their own search. Fees depend on the model. The plugin does not select a fallback for models without native search.
+
+To use DSH search instead, choose a service under **Plugins → Web search and fetch → Web search provider**. The plugin respects existing selections. Choose **Automatic** to return to model search. Set page retrieval separately under **Web fetch provider**. Selecting Arckép costs ₽0.10 per search with results or page returned, on top of chat charges. These Arckép services work only in Arckép chats.
+
+**Media.** The [device page](https://arckep.ru/dsh) lets you grant access to other Arckép models via MCP for images, video, 3D, audio, speech and transcription. Refresh the card after changing permissions. You can pause media for the profile under **Settings → Arckép**. Ask for media in a standard agent session on an Arckép model. DSH loads tool schemas on demand. Restricted presets can hide tools.
 
 **Upgrading from 0.x** keeps the original `ARCKEP_API_KEY` for the balance view only. A manual key needs `balance:read`. It is never promoted to paid access. While connected, the device credential supplies balance and usage. Disconnecting reveals the old widget again.
 
 ## Connection issues
 
 - If a code expires, start again. If the browser blocked the new tab, open the link beside the code. On a shared Host, all signed-in DSH browsers may see the code.
-- If model selection is unavailable, refresh the card. Check for a custom provider named `arckep` or servers named `arckep_media` and `arckep_search`. The plugin leaves occupied names alone.
+- If model selection is unavailable, refresh the card. Check for a custom provider named `arckep` or a server named `arckep_media`. The plugin leaves occupied names alone.
 - For a lost chat response, check the request ID on the card before sending again. The card keeps the ten most recent interrupted IDs in memory until the profile disconnects or DSH stops. Save the ID to check it later in Settings. Recovery reads the returned text if still available. It does not replay tools or insert a message into your chat. A new request can cost money.
 - Choose **Disconnect** in the plugin or settings to revoke this connection only. If offline, use the matching **#ID** on [arckep.ru/dsh](https://arckep.ru/dsh) to finish revocation. Disconnect before removing with `dsh plugin --profile web remove dsh-arckep`.
 

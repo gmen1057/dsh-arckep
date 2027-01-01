@@ -126,7 +126,8 @@ test('MCP uses only device templates and checks the captured agent step even in 
   await f.run('connect')
   assert.equal(f.guards.length, 1)
   const guard = f.guards[0]
-  for (const kind of ['media', 'search']) {
+  assert.equal(f.tools.has('arckep_search'), false)
+  for (const kind of ['media']) {
     const server = f.tools.get('arckep_' + kind)
     assert.equal(server.url, 'https://arckep.ru/api/v1/mcp')
     assert.deepEqual(server.headers, { Authorization: MCP_AUTH, 'X-Arckep-Profile': 'dsh-' + kind })
@@ -134,40 +135,36 @@ test('MCP uses only device templates and checks the captured agent step even in 
     assert.equal(server.toolLoading, 'on-demand')
     assert.equal(server.toolCallTimeoutMs, 360000)
   }
-  const exec = { agent: {}, name: 'mcp__arckep_search__web_search', parent: {}, arguments: { idempotency_key: 'web-call-123' } }
-  const media = { ...exec, name: 'mcp__arckep_media__create_image', arguments: {} }
-  const step = provider => f.ctx.waterfall('agent/pre-step', { agent: exec.agent, modelSelection: { ...call, provider } }, () => true)
-  assert.ok(guard(exec), 'unknown route')
+  const media = { agent: {}, name: 'mcp__arckep_media__create_image', parent: {}, arguments: {} }
+  const step = provider => f.ctx.waterfall('agent/pre-step', { agent: media.agent, modelSelection: { ...call, provider } }, () => true)
+  media.arguments = { idempotency_key: 'unique-order-1' }
+  assert.ok(guard(media), 'unknown route')
   step('other')
-  assert.ok(guard(exec))
-  assert.equal(guard({ ...exec, name: 'web_search' }), undefined)
+  assert.ok(guard(media))
+  assert.equal(guard({ ...media, name: 'web_search' }), undefined)
   step('arckep')
-  assert.equal(guard(exec), undefined)
-  assert.ok(guard({ ...exec, arguments: {} }))
+  media.arguments = {}
   assert.ok(guard(media), 'a media order must have an idempotency key')
   media.arguments = { idempotency_key: 'unique-order-1' }
   assert.equal(guard(media), undefined)
   await f.run('media')
   assert.equal(f.tools.has('arckep_media'), false)
   assert.ok(guard(media), 'a call previously loaded in the same session fails')
-  assert.equal(guard(exec), undefined)
   await f.run('media')
   assert.equal(guard(media), undefined)
   f.routes['/api/v1/dsh/device'] = () => json(200, { ...PROFILE, search: false })
   await f.run('check')
-  assert.ok(guard(exec))
   assert.equal(f.tools.has('arckep_search'), false)
   assert.equal(guard(media), undefined)
-  const denied = await f.run('search')
-  assert.equal(denied.result.failure, 'forbidden')
+  await assert.rejects(f.run('search'))
   assert.equal(f.tools.has('arckep_search'), false)
 })
 
-test('one MCP conflict is isolated from the other profile and the chat route', async t => {
+test('a media MCP conflict leaves chat available and never registers a second search tool', async t => {
   const f = await fixture(t, { conflict: 'arckep_media' })
   const state = await f.run('connect')
   assert.deepEqual(state.account.failures, ['media'])
-  assert.ok(f.tools.has('arckep_search'))
+  assert.equal(f.tools.has('arckep_search'), false)
   assert.equal(f.providers.size, 1)
 })
 
@@ -196,13 +193,13 @@ test('two simultaneous agents, identical prompts and a side request do not share
 })
 
 test('tool-call continuation preserves synthetic Claude history and independent step IDs', async t => {
-  const f = await fixture(t)
+  const f = await fixture(t, { web: { search: 'deepseek-search-api' } })
   await f.run('connect')
   const ids = new Set()
   const messages = [{ role: 'user', content: 'two tools' }]
   const agent = {}
   for (const step of ['web_search', 'web_fetch', null]) {
-    const options = { ...call, messages, tools: step ? [{ name: 'mcp__arckep_search__' + step }] : [] }
+    const options = { ...call, messages, tools: step ? [{ name: step }] : [] }
     const original = structuredClone(options)
     await f.ctx.waterfall('agent/pre-step', { agent, modelSelection: call }, () => true)
     const events = await Array.fromAsync(stream(f.ctx, options, async function* () {

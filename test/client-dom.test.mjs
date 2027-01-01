@@ -357,7 +357,7 @@ test('device UI distinguishes spending and reservations, renders rates and retri
     const device = {
       manage: 'https://arckep.ru/dsh', stored: true, chat: true, paused: { media: false }, failures: [],
       tools: { media: true, search: false }, unknown: [{ id: 'request-1', model: 'Claude' }],
-      profile: { id: 42, spent_rub: '105', reserved_rub: '95', media: true, search: false },
+      profile: { id: 42, spent_rub: '105', reserved_rub: '95', media: true, search: true },
       models: [{ name: 'Claude', id: 'claude', price: { input: '42.7', output: '100' } }],
     }
     m.fetchImpl.fallback = { status: 200, body: serverState({ device }) }
@@ -369,12 +369,12 @@ test('device UI distinguishes spending and reservations, renders rates and retri
     assert.match(card.textContent, /105\.00/)
     assert.match(card.textContent, /95\.00/)
     assert.match(card.textContent, /via MCP/)
-    assert.match(card.textContent, /still work with this off/)
+    assert.match(card.textContent, /Automatic.*own search.*Web search and fetch/)
     assert.doesNotMatch(card.textContent, /limit|undefined/i)
     assert.match(m.$('.dsh-ark-settings').textContent, /1,234\.50/)
     assert.match(card.textContent, /42\.7 \/ 100/)
     assert.equal(m.$('input[type=password]'), null)
-    assert.deepEqual([...card.querySelectorAll('input[type=checkbox]')].map(b => [b.checked, b.disabled]), [[true, false], [false, true]])
+    assert.deepEqual([...card.querySelectorAll('input[type=checkbox]')].map(b => [b.checked, b.disabled]), [[true, false]])
     m.fetchImpl.answer(200, { ok: true })
     await m.click(button('Use for new chats'))
     await m.flush()

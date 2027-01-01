@@ -1,4 +1,5 @@
 import { Context } from '@deepseek-ai/cordis'
+import { WebRuntime } from '@deepseek-ai/dsh-web'
 import { setImmediate as tick } from 'node:timers/promises'
 import { createApiClient, DEVICE_KEY, KEY_NAME } from '../lib/api.js'
 import { createDevice } from '../lib/device.js'
@@ -15,7 +16,7 @@ export const PROFILE = {
   media: true, search: true,
 }
 export const CLAUDE = {
-  id: 'anthropic/claude-opus-5-6', name: 'Claude Opus 5.6', type: 'chat',
+  web_search_mode: 'provider', id: 'anthropic/claude-opus-5-6', name: 'Claude Opus 5.6', type: 'chat',
   capabilities: ['function_calling', 'streaming', 'vision'],
   context_window: 1_000_000, max_output_tokens: 128000,
   pricing_rub_per_1m: { input: 500, output: 2500, cache_read: 25 },
@@ -60,6 +61,11 @@ export async function fixture(t, options = {}) {
     saveSelection: async next => { selection = next },
   })
   ctx.provide('configEditor', {})
+  const choices = options.web ?? {}
+  const web = new WebRuntime(ctx, {
+    searchProvider: { get: () => choices.search },
+    fetchProvider: { get: () => choices.fetch },
+  })
   if (!options.noAuth) ctx.provide('deepseekAuth', {
     candidates: () => ['account', 'api-key'].map(kind => ({ kind, configured: async () => options.signedIn === kind })),
   })
@@ -110,7 +116,7 @@ export async function fixture(t, options = {}) {
     return settled(account.source)
   }
   return {
-    account, ctx, providers, tools, run, storage, guards, routes, events, intervals,
+    account, ctx, web, choices, providers, tools, run, storage, guards, routes, events, intervals,
     calls: fetchImpl.calls, selection: () => selection,
   }
 }

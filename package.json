@@ -1,7 +1,7 @@
 {
   "name": "dsh-arckep",
-  "version": "1.0.1",
-  "description": "Arckép for DeepSeek Harness. Device login, chat models, optional media and web tools, balance and usage. Unofficial community plugin.",
+  "version": "1.1.0",
+  "description": "Arckép for DeepSeek Harness. Device login, chat models, model-native search and optional media, balance and usage. Unofficial community plugin.",
   "keywords": [
     "dsh",
     "deepseek",
@@ -61,6 +61,8 @@
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "^4.3.0",
+    "@deepseek-ai/dsh-error": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-web": "0.4.0-rc.2",
     "@deepseek-ai/schemastery": "^3.21.0",
     "jsdom": "^26.1.0",
     "react": "19.3.0",

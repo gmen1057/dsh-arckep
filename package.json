@@ -1,6 +1,6 @@
 {
   "name": "dsh-arckep",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Arckép for DeepSeek Harness. Device login, chat models, optional media and web tools, balance and usage. Unofficial community plugin.",
   "keywords": [
     "dsh",

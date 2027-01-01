@@ -4,7 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [1.0.0] - Unreleased
+## [1.0.1] - Unreleased
+
+- Connect without entering a ruble amount. All agents in the profile can use the available wallet balance for permitted operations.
+- Explain how MCP media tools and optional paid search work alongside the agent’s own search.
+- Update to this build and request a new code if you used the 1.0.0 test archive.
+
+## [1.0.0] - Test archive
 
 - Connect a DSH profile by code, with a separate revocable credential and a total device limit.
 - Add dynamic Arckép chat models, ruble rates, image support and model-specific reasoning levels.

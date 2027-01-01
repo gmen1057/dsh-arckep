@@ -9,8 +9,8 @@
 #       warnBelowRub: 100     # warn when the balance drops below this many rubles
 #       keyOnly: false        # count spending for the API key only
 #
-# The API key is NOT configured here. Enter it in Settings -> Arckep, or export
-# ARCKEP_API_KEY before starting DSH.
+# Connect from Plugins or Settings. ARCKEP_API_KEY enables the legacy balance
+# view only. Do not set device credentials in the profile or environment.
 - insert:
     - id: arckep
       name: dsh-arckep

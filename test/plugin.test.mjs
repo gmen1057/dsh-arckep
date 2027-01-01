@@ -81,7 +81,10 @@ test('apply registers four authenticated routes, a dispose effect and a credenti
   assert.equal(listeners[0].event, 'credentials/reference-updated')
 })
 
-test('apply reads and writes the key under the ARCKEP_API_KEY credential name only', async () => {
+test('the legacy widget only reads and writes ARCKEP_API_KEY', async t => {
+  const { fakeFetch, json, BALANCE_BODY, USAGE_BODY } = await import('./helpers.mjs')
+  const requests = fakeFetch({ '/api/v1/balance': () => json(200, BALANCE_BODY), '/api/v1/usage': () => json(200, USAGE_BODY) })
+  t.mock.method(globalThis, 'fetch', requests)
   const { ctx, routes, calls } = fakeContext({ credentials: fakeCredentials(null) })
   plugin.apply(ctx, plugin.Config({}))
   assert.equal(KEY_NAME, 'ARCKEP_API_KEY')
@@ -89,6 +92,7 @@ test('apply reads and writes the key under the ARCKEP_API_KEY credential name on
   const body = JSON.stringify({ key: 'ark_test_0000_plugin_flow' })
   await keySet.fetch(new Request('http://127.0.0.1:39102/api/arckep.key-set', { method: 'POST', headers: { 'content-type': 'application/json' }, body, duplex: 'half' }))
   assert.deepEqual(calls.set, [KEY_NAME])
+  assert.deepEqual(requests.calls.map(call => call.path), ['/api/v1/balance', '/api/v1/usage'])
   assert.ok([...calls.resolve, ...calls.describe, ...calls.set, ...calls.unset].every(ref => ref === KEY_NAME))
 })
 
@@ -196,4 +200,57 @@ test('against the mock: a wrong key is reported, the right key afterwards works'
   assert.equal((await service.getState()).error.code, 'unauthorized')
   const state = await service.setKey(VALID_KEY)
   assert.equal(state.status, 'ok')
+})
+
+test('Cordis 4.3 loads the complete Host without a DeepSeek account, publishes authenticated routes, cleans up', async t => {
+  const { Context } = await import('@deepseek-ai/cordis')
+  const { DEVICE_KEY } = await import('../lib/api.js')
+  const { fakeFetch, json, KEY, OTHER_KEY, BALANCE_BODY, USAGE_BODY } = await import('./helpers.mjs')
+  const { PROFILE, MODELS, settled } = await import('./device-fixture.mjs')
+  const ctx = new Context()
+  const routes = new Map()
+  const active = new Map()
+  let card
+  const storage = new Map([[KEY_NAME, KEY], [DEVICE_KEY, OTHER_KEY]])
+  const stub = fakeFetch({
+    '/api/v1/dsh/device': () => json(200, PROFILE),
+    '/api/v1/models': () => json(200, MODELS),
+    '/api/v1/balance': () => json(200, BALANCE_BODY),
+    '/api/v1/usage': () => json(200, USAGE_BODY),
+  })
+  t.mock.method(globalThis, 'fetch', stub)
+  ctx.provide('connection', { fetch: { register: r => routes.set(r.path, r) } })
+  ctx.provide('credentials', {
+    resolve: async ref => storage.has(ref) ? { value: storage.get(ref), source: 'file' } : undefined,
+    describe: async ref => ({ configured: storage.has(ref), writable: true }),
+  })
+  ctx.provide('connectorAccounts', { register(c) { card = c; return () => { card = undefined } } })
+  ctx.provide('llm', { listProviders: () => [], listConfigurableProviders: () => [] })
+  ctx.provide('piAiProviders', { register(name, p) {
+    active.set(name, p)
+    return () => active.delete(name)
+  } })
+  try {
+    await ctx.plugin(plugin).await()
+    await settled(card.source)
+    assert.equal(card.present(card.source.snapshot()).phase, 'connected')
+    assert.match(card.present(card.source.snapshot()).status.ru, /#55/)
+    assert.equal(routes.size, 5)
+    assert.equal(active.get('arckep').apiKeyEnv, DEVICE_KEY)
+    const read = routes.get('/api/arckep.state')
+    const response = await read.fetch(new Request('http://localhost/api/arckep.state'))
+    const state = await response.json()
+    assert.equal(state.device.profile.id, 55)
+    assert.equal(state.device.models.length, 2)
+    assert.equal(state.balance.rub, '150.00')
+    assert.ok(stub.calls.every(c => c.init.headers.authorization === 'Bearer ' + OTHER_KEY))
+    assert.equal(stub.calls.length, 4)
+    assert.doesNotMatch(JSON.stringify(state), /secret_value|other_value/)
+    storage.delete(DEVICE_KEY)
+    ctx.emit('credentials/reference-updated', DEVICE_KEY)
+    await settled(card.source)
+    assert.equal(active.size, 0)
+    assert.equal(storage.get(KEY_NAME), KEY)
+  } finally { await ctx.fiber.dispose() }
+  assert.equal(card, undefined)
 })

@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.0] - Unreleased
+
+- Connect a DSH profile by code, with a separate revocable credential and a total device limit.
+- Add dynamic Arckép chat models, ruble rates, image support and model-specific reasoning levels.
+- Add independent on-demand media and web tools for Arckép conversations.
+- Show reservations and remaining device limit, and retrieve interrupted chat replies by request ID.
+- Preserve the legacy read-only badge and user-supplied keys. Require DSH 0.4.0-rc.2 and its Node.js versions.
+
 ## [0.1.5] - 2026-10-27
 
 ### Changed

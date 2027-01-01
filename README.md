@@ -2,203 +2,56 @@
 
 English | [Русский](README.ru.md)
 
-Shows the **balance and spending of your [arckep.ru](https://arckep.ru) account** right inside the
-[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH) web UI: a small badge
-with the balance in the session header and at the foot of the sidebar, a panel with the details,
-and a settings page for the API key.
+Connect [Arckép](https://arckep.ru/dsh) to [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH). Choose a chat model, see its ruble rates and follow the wallet balance and the device limit. Media tools and web search are optional.
 
-> **Unofficial.** This is a community plugin. It is not made by, endorsed by or affiliated with
-> DeepSeek. arckep.ru is the third-party service the plugin connects to; you need your own
-> arckep.ru account and API key.
+> **Unofficial.** This community plugin is not made by, endorsed by or affiliated with
+> DeepSeek. You need your own Arckép account.
 
-## What you get
+**Access applies to your whole DSH profile.** An agent can spend up to the total device limit without asking you to approve individual requests in Arckép. Multiple agents, tool calls and automatic context compaction can all use that limit. Only connect profiles you trust.
 
-- **Badge** in the header of an open session: the balance as `1 234,50 ₽`. It turns to a
-  warning colour when the balance is below your threshold (default 100 ₽) or when the forecast
-  says the money lasts less than 3 days. Click it to open the panel.
-- **Sidebar badge**: the same balance (icon and amount) at the foot of the sidebar, above
-  Settings, so it is visible on the empty start screen too, with the same warning rules. Click it
-  to open the same panel. You can switch it off in Settings → Arckep.
-- **Panel**: balance (with a note for a corporate wallet), spending for today / 7 days / 30 days,
-  the top 5 models by cost, "enough for about N days", "updated N min ago" and a refresh button.
-- **Settings → Arckep**: the API key field (it is cleared after saving and only shows that a key
-  is set), *Save* / *Delete key*, "count spending for this key only", the polling interval
-  (default 300 s, minimum 60 s), the warning threshold, "show the balance in the sidebar" and the
-  interface language.
-- Russian and English interface, following the DSH language (Russian when it cannot be
-  determined, English for other DSH languages). DSH itself ships English and Chinese, so a
-  Russian reader can switch the plugin to Russian in Settings → Arckep. Colours come from the DSH
-  theme, so light and dark themes work.
-- If arckep.ru is unreachable, the last good numbers stay on screen and are marked
-  "data is out of date".
+## Install or upgrade
 
-The header badge exists only while a session is open. The sidebar badge does not depend on a
-session. When the sidebar is collapsed to its narrow rail it shows only the ruble icon (hover or
-focus it for the amount), so nothing wraps or is cut off. Both badges share one state and one
-panel: only one panel is open at a time, a refresh in one place shows in the other at once, and
-the second badge makes no extra requests.
-
-## Requirements
-
-- DSH **0.2.0-rc.2** or newer with the web UI (`dsh web`). DSH is a developer preview and its plugin
-  APIs are still changing, see [Compatibility](#compatibility). DSH itself needs Node.js 22.19+
-  (or 24+); the plugin has no other requirement.
-- A DSH profile that includes the web app (the shipped `web` profile does).
-- An arckep.ru API key with the **`balance:read`** scope.
-
-## Install
+This is the 1.0.0 release candidate. Until release, npm may still supply the older balance widget. Target versions are DSH 0.4.0-rc.2 and Node.js 24.22.3 or later in the 24 series, or Node.js 26.13.1 and newer. Run these commands after release in the same profile where you use DSH.
 
 ```sh
 dsh plugin --profile web add dsh-arckep
-dsh web
+dsh --profile web
 ```
 
-(`web` is the profile name; use your own profile if you have one.) There is no build step and
-no install script, so nothing else needs to be allowed or built. The package is on npm from version 0.1.2.
+You can also choose **Add plugin** in the DSH Web app and enter `dsh-arckep`. If the registry is unreachable, the [connection page](https://arckep.ru/dsh) will provide the archive link after release. Paste that link into **Add plugin**. For a later upgrade, repeat the installation with the new archive URL. To install a repository version, use `dsh plugin --profile web add github:gmen1057/dsh-arckep#<commit-or-tag>`.
 
-To install straight from GitHub instead, or to pin an exact commit or tag:
+Desktop uses a separate profile. Launch it once, fully quit, install with the app's CLI using `dsh plugin --profile desktop add dsh-arckep` and reopen the app. The release candidate has been tested with simulated services and DOM tests. Full application sessions, Desktop and live purchases still require acceptance testing.
 
-```sh
-dsh plugin --profile web add github:gmen1057/dsh-arckep
-dsh plugin --profile web add github:gmen1057/dsh-arckep#<commit-or-tag>
-```
+## Connect
 
-Check that the layer is active with `dsh --profile web --dump-config` (look for the
-`# == dsh-arckep` block). Remove the plugin with `dsh plugin --profile web remove dsh-arckep`.
+1. Enter your DSH Web session using the local launcher link. A DeepSeek model key is optional for this plugin. If DSH offers DeepSeek sign-in, skip it or return to Plugins.
+2. Choose **Plugins → dsh-arckep → Connect Arckép**. Alternatively click the balance badge or open **Settings → Arckép**. Follow the link shown with the code. For a remote Host, visit [arckep.ru/dsh](https://arckep.ru/dsh) on another device and type the same code.
+3. Check the code, payer and device in Arckép. Set the total ruble limit. Media and web tools are disabled by default. Only enable what your agent may use. Approve the connection once. The code lasts up to ten minutes.
+4. Choose **Arckép** in the chat model picker. **Settings → Arckép** shows current prices and sets the default for new chats. The plugin may choose DeepSeek Flash automatically if the profile is empty and the model is available. It preserves existing choices where another provider is configured or the state is unclear.
 
-### Desktop app
+The catalog comes from Arckép, including available Claude models. Image input and reasoning levels vary by model. Leaving reasoning unset uses the service default. The displayed input and output rates are per million tokens. Cache, time of day and long context may change the rate. A conversation can take several requests.
 
-DSH Desktop owns its own profile, `desktop`. As the DSH docs describe: launch the app once,
-**quit it completely**, run `dsh plugin --profile desktop add dsh-arckep` (with the
-`dsh` command that ships with the app), then reopen the app. For the `desktop` profile
-`dsh --profile desktop --dump-config` is refused ("managed exclusively by the Electron
-application"), so the only check is the badge at the foot of the sidebar (or in the header of an open session). The author has not
-tested the plugin in the desktop app.
+## Balance and tools
 
-## Set the key
+Click the amount in the header or sidebar for the wallet balance, spending for this device and its remaining limit. The limit covers the life of the connection. Pending reservations reduce the amount left. A new purchase must fit both the wallet and the remaining limit. The 30-day spending summary can differ from lifetime spending.
 
-1. On arckep.ru open **Settings → API** and create a key. It needs access to the **balance**
-   (`balance:read`). New keys have it by default; a dedicated key with only this scope is the safest
-   choice.
-2. In DSH open **Settings → Arckep**, paste the key and press **Save**. The field is cleared and
-   the page says "Key is set".
+Use the [device page](https://arckep.ru/dsh) to change the limit or permissions. In **Settings → Arckép** you can independently pause media or web access for the profile. Refresh the card after changing permissions. In a standard agent session on an Arckép model, ask the agent to use Arckép media or Arckép search. DSH loads the tool schemas on demand. Restricted presets can hide tools. Other providers and DSH's built-in search keep their own settings and billing.
 
-Alternatively export `ARCKEP_API_KEY` before starting DSH. DSH's rule applies: an environment
-variable wins over a stored key, and the settings page then shows the key as read-only.
+**Upgrading from 0.x** keeps the original `ARCKEP_API_KEY` for the balance view only. A manual key needs `balance:read`. It is never promoted to paid access. While connected, the device credential supplies balance and usage. Disconnecting reveals the old widget again.
 
-## Settings
+## Connection issues
 
-| Setting | Default | Where it is stored |
-|---|---|---|
-| API key | none | DSH credential store (`ARCKEP_API_KEY`), see Privacy |
-| Show the balance in the sidebar | on | this browser |
-| Count spending for this key only | off | this browser |
-| Polling interval | 300 s (minimum 60 s) | this browser |
-| Warn when the balance is below | 100 ₽ | this browser |
-| Interface language | same as DSH | this browser |
+- If a code expires, start again. If the browser blocked the new tab, open the link beside the code. On a shared Host, all signed-in DSH browsers may see the code.
+- If model selection is unavailable, refresh the card. Check for a custom provider named `arckep` or servers named `arckep_media` and `arckep_search`. The plugin leaves occupied names alone.
+- For a lost chat response, check the request ID on the card before sending again. The card keeps the ten most recent interrupted IDs in memory until the profile disconnects or DSH stops. Save the ID to check it later in Settings. Recovery reads the returned text if still available. It does not replay tools or insert a message into your chat. A new request can cost money.
+- Choose **Disconnect** in the plugin or settings to revoke this connection only. If offline, use the matching **#ID** on [arckep.ru/dsh](https://arckep.ru/dsh) to finish revocation. Disconnect before removing with `dsh plugin --profile web remove dsh-arckep`.
 
-The three display settings above the language can also get deployment-wide defaults by overriding the `arckep` row in your
-profile's `cordis.patch.yml` (`$DSH_HOME/profiles/<profile>/cordis.patch.yml`):
+## Privacy and development
 
-```yaml
-- id: arckep
-  config:
-    refreshSeconds: 600
-    warnBelowRub: 300
-    keyOnly: false
-```
+The Host stores the device key under `ARCKEP_DSH_DEVICE_KEY`. Leave this name out of environment files. The browser receives the short code and public link. The polling secret and device key stay on the Host. Processes running as your OS user may access DSH's credential store. See [SECURITY.md](SECURITY.md).
 
-Anything the user changes in Settings → Arckep overrides these defaults in that browser.
+The Host uses HTTPS to arckep.ru. After a successful read through media.arckep.ru during an outage, new chats use that endpoint. Each started step keeps its original destination. Plugin-managed HTTP requests reject redirects. Chat and MCP use DSH's own transports. The Arckép route disables automatic model retries, uses a 27-minute chat timeout and a six-minute MCP call timeout. Retrying one tool order requires reusing its original `idempotency_key`. Changing the key can create another order.
 
-## How it behaves
+For local development run `npm ci`, `npm run check`, `npm test` and `npm pack --dry-run`. There is no install script or build step. The optional `DSH_ARCKEP_TEST_ORIGIN` is for a loopback balance mock only. Device features are disabled in this mode. Use disposable fake credentials.
 
-- The DSH **server** calls arckep.ru, never the browser. The browser only talks to DSH.
-- Requests are made only while a DSH page is open and visible, and only when the cached answer is
-  older than the polling interval. There are no background timers on the server.
-- One request at a time, 10 s timeout, no redirects followed. After errors the next automatic
-  attempt is delayed 30 s, 60 s, 120 s ... up to 30 minutes (and by `Retry-After` for HTTP 429).
-- 401 (wrong key) and 403 (missing scope) are not retried automatically; press *Refresh* after you
-  fix the key.
-- Spending details come from `GET /api/v1/usage`. If the arckep.ru server does not provide that
-  endpoint yet (HTTP 404), the plugin keeps showing the balance and hides the spending block
-  without any error. It probes again from time to time.
-
-## Privacy and security
-
-- The plugin talks to **`https://arckep.ru` and its direct fallback `https://media.arckep.ru` only**:
-  `GET /api/v1/balance` and `GET /api/v1/usage?days=30&key_only=...`. The host and the https scheme
-  are checked in code; a redirect (any 3xx answer) is treated as an error and never followed.
-- **No telemetry, no analytics, no third-party requests.** The plugin writes no files of its own;
-  the only thing persisted by DSH is the key, in its credential store. The display settings
-  live in your browser's `localStorage`.
-- The key is sent in the `Authorization: Bearer` header to arckep.ru and nowhere else. It is
-  never put in `cordis.patch.yml`, in the URL, in logs, in error messages, or in anything sent to
-  the browser; the browser only learns whether a key is set and where it comes from.
-- The plugin's four routes live on DSH's own authenticated `/api` channel, so they are protected
-  by DSH's Host/Origin checks and its browser-session cookie. State-changing requests additionally
-  require a JSON content type and a same-origin request.
-- **Know where the key is stored.** DSH's local credential store is a file in `$DSH_HOME`
-  (`~/.dsh/.credentials.yaml`, mode 600). Tools that DSH's agent runs execute as the same OS user,
-  so they can read it. That is a property of DSH, not of this plugin. Limit the damage: create a
-  key that only has `balance:read`, and revoke it on arckep.ru if you suspect it leaked.
-- The standard proxy variables that DSH honours (see DSH's network-proxy guide) apply, because the
-  plugin uses the host's regular `fetch`. I have not tested a proxied setup.
-
-Report vulnerabilities privately, see [SECURITY.md](SECURITY.md).
-
-## Troubleshooting
-
-| You see | Meaning |
-|---|---|
-| "arckep.ru rejected the key (401)" | wrong or revoked key; paste a new one |
-| "The key lacks the required access (balance:read)" | create a key with the *balance* scope |
-| "Cannot reach arckep.ru" / "did not answer within 10 seconds" | network problem; the last numbers stay, marked out of date |
-| "Spending details are not available on arckep.ru yet" | the server has no `/usage` endpoint (yet); the balance still works |
-| no badge at all | look at the foot of the sidebar, above Settings (the header badge needs an open session). If there is an Arckep page in Settings, check that "Show the balance in the sidebar" is on; if there is no such page, the plugin is not loaded: look for the `# == dsh-arckep` block in `dsh --profile web --dump-config` |
-| "The key comes from an environment variable" | unset `ARCKEP_API_KEY` to manage the key in Settings |
-| install fails and DSH prints "git-hosted plugins build on install via their prepare script…" | that hint is printed for **any** failed install from a `github:` address. dsh-arckep has no install or prepare script, so `allowBuilds` is not needed; read the real pnpm error printed above the hint |
-| install fails with a `minimumReleaseAge` error | pnpm 11 refuses packages published less than 24 hours ago by default and checks every package in the profile's lockfile, not only the new one. The message names the packages that are too new; if they are other plugins, they are the cause. Retry later, or install the plugin from GitHub (`github:gmen1057/dsh-arckep#v0.1.2`) |
-
-## Compatibility
-
-DSH is a **developer preview**; its plugin interfaces can change between releases, and this
-plugin depends on the web client's slots (`conversation.session.header.utilities`,
-`sidebar.footer.action`, `settings.section`) and on `ctx.connection.fetch` and `ctx.credentials`
-of the Host.
-
-| DSH version | Status |
-|---|---|
-| 0.2.0-rc.2 (`latest`) | tested: installs (from a local path, a tarball and a git URL), loads, header and sidebar badges, panel, settings, key storage, live disable/enable |
-| 0.2.1-alpha.2 (`alpha`) | tested: installs from a tarball, loads, header and sidebar badges, panel, settings, key storage |
-
-Only the web UI (`dsh web`) was exercised. The TUI has no web client and is not supported; the
-author has not tested the desktop app (install steps for it are above).
-
-## Development
-
-```sh
-npm ci
-npm run check      # syntax + manifest checks
-npm test           # node --test, no network
-node scripts/mock-arckep.mjs 39100                      # a local stand-in for the API
-DSH_ARCKEP_TEST_ORIGIN=http://127.0.0.1:39100 dsh web   # point DSH at the mock
-```
-
-`DSH_ARCKEP_TEST_ORIGIN` exists for development only. It is accepted only when it names a
-loopback address over plain http with a port of 1024 or more (for example
-`http://127.0.0.1:39100`); any other value is ignored and logged. It cannot be set through the
-plugin configuration, so a profile file cannot redirect the key. Do not set it in a real setup.
-
-The client half (`lib/client.js`) is a single hand-written file in DSH's lazy-CommonJS client
-module format, so the repository needs no build step to be installed from GitHub.
-
-## Acknowledgements
-
-The public plugins [dsh-cost-meter](https://github.com/Han-1413141/dsh-cost-meter) and
-[dsh-web-billing](https://github.com/bpc-oss/dsh-web-billing) were a helpful reference for how a DSH
-web plugin is wired (slots, the credential store, the client module format). No code was copied
-from them.
-
-## License
-
-[MIT](LICENSE) © 2026 gmen1057
+The original widget drew on [dsh-web-billing](https://github.com/bpc-oss/dsh-web-billing). [MIT](LICENSE) © 2026 gmen1057

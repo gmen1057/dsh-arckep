@@ -9,14 +9,15 @@ const libFiles = readdirSync(new URL('../lib/', import.meta.url)).filter(name =>
 
 test('package metadata', () => {
   assert.equal(pkg.name, 'dsh-arckep')
-  assert.equal(pkg.version, '0.1.5')
+  assert.equal(pkg.version, '1.0.0')
   assert.equal(pkg.license, 'MIT')
   assert.equal(pkg.type, 'module')
   assert.equal(pkg.main, 'lib/index.js')
   assert.equal(pkg.repository.url, 'git+https://github.com/gmen1057/dsh-arckep.git')
   assert.equal(pkg.homepage, 'https://github.com/gmen1057/dsh-arckep#readme')
   assert.equal(pkg.bugs.url, 'https://github.com/gmen1057/dsh-arckep/issues')
-  assert.match(pkg.engines.node, />=20/)
+  assert.equal(pkg.engines.node, '^24.22.3 || >=26.13.1')
+  assert.equal(pkg.engines.dsh, '>=0.4.0-rc.2')
   assert.ok(pkg.keywords.includes('dsh') && pkg.keywords.includes('arckep'))
   assert.deepEqual(pkg.dsh.client, { platform: 'web' })
   assert.deepEqual(pkg.dsh.bundle, { patch: './cordis.patch.yml' })
@@ -52,12 +53,12 @@ test('LICENSE is MIT with the right holder', () => {
   assert.match(license, /Copyright \(c\) 2026 gmen1057/)
 })
 
-test('lib/ imports nothing from Node except node:crypto: no files, sockets or subprocesses', () => {
+test('lib/ uses only crypto, request context and abortable timers from Node, no files, sockets or subprocesses', () => {
   for (const file of libFiles) {
     const source = stripComments(read(`lib/${file}`))
     const imports = [...source.matchAll(/(?:from|import\()\s*'([^']+)'/g)].map(m => m[1])
     for (const specifier of imports) {
-      assert.ok(specifier.startsWith('./') || ['node:crypto', '@deepseek-ai/schemastery'].includes(specifier), `${file}: ${specifier}`)
+      assert.ok(specifier.startsWith('./') || ['node:crypto', 'node:timers/promises', 'node:async_hooks', '@deepseek-ai/schemastery'].includes(specifier), `${file}: ${specifier}`)
     }
     assert.doesNotMatch(source, /child_process|node:fs|node:net|node:http|node:dgram|node:dns|node:tls|node:worker_threads/, file)
     assert.doesNotMatch(source, /\beval\(|new Function\(/, file)
@@ -130,6 +131,7 @@ test('documentation: unofficial notice, install command, no marketing claims, no
     assert.doesNotMatch(doc, /\/opt\/|\/root\/|\/var\/tmp\/|\/home\/[a-z]/i)
   }
   assert.match(read('SECURITY.md'), /Security Advisories/)
+  assert.match(read('CHANGELOG.md'), /## \[1\.0\.0\]/)
   assert.match(read('CHANGELOG.md'), /## \[0\.1\.5\]/)
   assert.match(read('CHANGELOG.md'), /## \[0\.1\.4\]/)
   assert.match(read('CHANGELOG.md'), /## \[0\.1\.3\]/)
@@ -140,6 +142,6 @@ test('documentation: unofficial notice, install command, no marketing claims, no
   assert.ok(existsSync(new URL('../.github/workflows/ci.yml', import.meta.url)))
   const ci = read('.github/workflows/ci.yml')
   assert.match(ci, /ubuntu-24\.04/)
-  assert.match(ci, /node: \[22, 24\]/)
+  assert.match(ci, /node: \[24, 26\]/)
   assert.doesNotMatch(ci, /secrets\./)
 })

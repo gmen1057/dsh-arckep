@@ -1,7 +1,7 @@
 {
   "name": "dsh-arckep",
-  "version": "0.1.5",
-  "description": "Balance and spending of an arckep.ru account inside the DeepSeek Harness (DSH) web UI. Unofficial community plugin.",
+  "version": "1.0.0",
+  "description": "Arckép for DeepSeek Harness. Device login, chat models, optional media and web tools, balance and usage. Unofficial community plugin.",
   "keywords": [
     "dsh",
     "deepseek",
@@ -9,7 +9,9 @@
     "dsh-plugin",
     "arckep",
     "balance",
-    "usage"
+    "usage",
+    "chat",
+    "mcp"
   ],
   "license": "MIT",
   "author": "gmen1057",
@@ -45,24 +47,24 @@
     }
   },
   "engines": {
-    "node": ">=20",
-    "dsh": ">=0.2.0-rc.2"
+    "node": "^24.22.3 || >=26.13.1",
+    "dsh": ">=0.4.0-rc.2"
   },
   "scripts": {
     "check": "node scripts/check.mjs",
-    "test": "node --test test/*.test.mjs",
+    "test": "node --import ./test/offline.mjs --test test/*.test.mjs",
     "prepublishOnly": "npm run check && npm test"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "^4.0.1",
-    "@deepseek-ai/schemastery": "^3.18.1"
+    "@deepseek-ai/cordis": "^4.3.0",
+    "@deepseek-ai/schemastery": "^3.21.0"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "^4.0.1",
-    "@deepseek-ai/schemastery": "^3.18.1",
+    "@deepseek-ai/cordis": "^4.3.0",
+    "@deepseek-ai/schemastery": "^3.21.0",
     "jsdom": "^26.1.0",
-    "react": "18.3.1",
-    "react-dom": "18.3.1"
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
   },
   "repository": {
     "type": "git",

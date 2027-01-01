@@ -80,7 +80,7 @@ test('both badges show the same amount from one shared state; the rail shows onl
   await act(async () => { rail.controller.start() })
   await rail.flush()
   assert.equal(rail.$('.dsh-ark-side-text'), null, 'no text in the 56 px rail: nothing to wrap or cut')
-  assert.equal(rail.$('.dsh-ark-side').getAttribute('aria-label'), `Arckep: 1,234.50${NBSP}₽`)
+  assert.equal(rail.$('.dsh-ark-side').getAttribute('aria-label'), `Arckép: 1,234.50${NBSP}₽`)
   assert.equal(rail.$('.dsh-ark-side-root').hasAttribute('data-rail'), true)
   await rail.dispose()
 })
@@ -189,10 +189,10 @@ test('both badges follow the same warning rules (threshold and forecast under 3 
   noKey.fetchImpl.fallback = { status: 200, body: serverState({ status: 'no_key', balance: null, usage: null, key: { configured: false, source: null, writable: true } }) }
   await act(async () => { noKey.controller.start() })
   await noKey.flush()
-  assert.equal(noKey.$('.dsh-ark-side-text').textContent, 'Arckep')
+  assert.equal(noKey.$('.dsh-ark-side-text').textContent, 'Arckép')
   assert.equal(noKey.$('.dsh-ark-side').getAttribute('data-tone'), 'muted')
   await noKey.click(noKey.$('.dsh-ark-side'))
-  assert.match(noKey.panels()[0].textContent, /No arckep key set/)
+  assert.match(noKey.panels()[0].textContent, /No Arckép key set/)
   await noKey.dispose()
 
   for (const [status, code] of [[401, 'unauthorized'], [403, 'forbidden']]) {
@@ -316,4 +316,70 @@ test('unmounting everything leaves no panel, no timer and no listener behind', a
   assert.equal(m.timers.pending, 0)
   assert.equal(dom.window.document.querySelectorAll('.dsh-ark-panel').length, 0)
   assert.equal(m.fetchImpl.calls.at(-1).init.signal.aborted, true, 'in-flight request signal aborted on dispose')
+})
+
+test('the badge starts device login and only the short code reaches the link', async () => {
+  const m = await mount()
+  try {
+    const device = {
+      manage: 'https://arckep.ru/dsh', stored: false, models: [], tools: {}, paused: {}, unknown: [],
+    }
+    const pending = {
+      ...device, operation: { id: 'op', kind: 'connect', code: 'BCDF-1234', cancellable: true,
+        authorizationUrl: device.manage + '?code=BCDF-1234' },
+    }
+    m.fetchImpl.fallback = { status: 200, body: serverState({ device }) }
+    await act(async () => { m.controller.start() })
+    await m.flush()
+    await m.click(m.$('.dsh-ark-side'))
+    const panel = () => m.panels()[0]
+    const button = label => [...panel().querySelectorAll('button')].find(b => b.textContent === label)
+    assert.match(panel().textContent, /without further confirmation/)
+    m.fetchImpl.answer(200, { ok: true })
+    m.fetchImpl.answer(200, serverState({ device: pending }))
+    await m.click(button('Connect'))
+    await m.flush()
+    assert.equal(m.fetchImpl.calls.at(-2).url, 'api/arckep.device')
+    assert.deepEqual(JSON.parse(m.fetchImpl.calls.at(-2).init.body), { action: 'connect' })
+    assert.equal(panel().querySelector('a').href, pending.operation.authorizationUrl)
+    assert.equal(panel().querySelector('strong').textContent, 'BCDF-1234')
+    assert.ok(m.timers.delays().includes(2000))
+    m.fetchImpl.answer(200, { ok: true })
+    await m.click(button('Cancel'))
+    await m.flush()
+    assert.deepEqual(JSON.parse(m.fetchImpl.calls.at(-2).init.body), { action: 'cancel', id: 'op' })
+  } finally { await m.dispose() }
+})
+
+test('device UI distinguishes wallet and headroom, renders rates and retrieves an interrupted reply as text', async () => {
+  const m = await mount()
+  try {
+    const device = {
+      manage: 'https://arckep.ru/dsh', stored: true, chat: true, paused: { media: false }, failures: [],
+      tools: { media: true, search: false }, unknown: [{ id: 'request-1', model: 'Claude' }],
+      profile: { id: 42, spent_rub: '105', limit_rub: '500', reserved_rub: '95', remaining_rub: '300', media: true, search: false },
+      models: [{ name: 'Claude', id: 'claude', price: { input: '42.7', output: '100' } }],
+    }
+    m.fetchImpl.fallback = { status: 200, body: serverState({ device }) }
+    await act(async () => { m.controller.start() })
+    await m.flush()
+    const card = m.$('section[aria-label="Arckép"]')
+    const button = label => [...card.querySelectorAll('button')].find(b => b.textContent === label)
+    assert.match(card.textContent, /#42/)
+    assert.match(card.textContent, /300\.00/)
+    assert.match(m.$('.dsh-ark-settings').textContent, /1,234\.50/)
+    assert.match(card.textContent, /42\.7 \/ 100/)
+    assert.equal(m.$('input[type=password]'), null)
+    assert.deepEqual([...card.querySelectorAll('input[type=checkbox]')].map(b => [b.checked, b.disabled]), [[true, false], [false, true]])
+    m.fetchImpl.answer(200, { ok: true })
+    await m.click(button('Use for new chats'))
+    await m.flush()
+    assert.deepEqual(JSON.parse(m.fetchImpl.calls.at(-2).init.body), { action: 'select', model: 'claude' })
+    m.fetchImpl.answer(200, { status: 'completed', text: '<em>retrieved</em>' })
+    await m.click(button('Check Claude'))
+    await m.flush()
+    assert.equal(card.querySelector('em'), null)
+    assert.match(card.textContent, /<em>retrieved<\/em>/)
+    assert.deepEqual(JSON.parse(m.fetchImpl.calls.at(-1).init.body), { action: 'recover', id: 'request-1' })
+  } finally { await m.dispose() }
 })

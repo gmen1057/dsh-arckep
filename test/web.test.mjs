@@ -9,7 +9,8 @@ function begin(f, selection, agent = { session: { id: 'chat' } }, step = 1) {
   f.ctx.waterfall('agent/pre-step', { agent, signal, modelSelection: selection, turn: 1, step }, () => {})
   const tool = (name, fn, callId = 'call-1') => f.ctx.waterfall('tools/execute', { agent, name, callId }, fn)
   const send = async (purpose, model = selection) => {
-    const options = { ...model, purpose, sessionId: agent.session.id, signal, tools: [{ name: 'web_search' }, { name: 'shell' }] }
+    const options = Object.freeze({ ...model, purpose, sessionId: agent.session.id, signal,
+      tools: Object.freeze([Object.freeze({ name: 'web_search' }), Object.freeze({ name: 'shell' })]) })
     let mode
     await Array.fromAsync(f.ctx.waterfall('llm/stream', options, async function* () {
       const headers = new Headers()
@@ -17,8 +18,7 @@ function begin(f, selection, agent = { session: { id: 'chat' } }, step = 1) {
       mode = headers.get('X-Arckep-Search')
       yield { type: 'finish', reason: { kind: 'stop' } }
     }))
-    assert.deepEqual(options.tools.map(t => t.name), !purpose && model.provider === 'arckep' && !f.choices.search
-      ? ['shell'] : ['web_search', 'shell'])
+    assert.deepEqual(options.tools.map(t => t.name), ['web_search', 'shell'])
     return mode
   }
   return { agent, send, tool }
@@ -42,7 +42,7 @@ test('DSH Automatic uses native search only on primary model requests, an explic
   assert.ok(f.guards[0]({ agent: first.agent, name: 'web_search' }))
   await assert.rejects(first.tool('web_search', () => f.web.search(query)))
   const unsupported = begin(f, { ...claude, model: FLASH.id })
-  assert.equal(await unsupported.send(), null)
+  assert.equal(await unsupported.send(), 'none')
   assert.ok(f.guards[0]({ agent: unsupported.agent, name: 'web_search' }))
   assert.equal(await begin(f, { ...claude, provider: 'other' }).send(), null)
   f.choices.search = 'deepseek-search-api'
@@ -65,6 +65,7 @@ test('explicit Arckép search and fetch run through the DSH web registry, scoped
   assert.equal(await f.web.searchReady('arckep'), true)
   assert.equal(await f.web.searchReady('foreign'), false)
   const search = q => step.tool('web_search', () => f.web.search({ ...query, query: q }))
+  await assert.rejects(search('ю'.repeat(129)), /128 characters/)
   const article = await search('one')
   assert.equal(article.sources[0].title, 'Current')
   await search('one')
@@ -84,6 +85,6 @@ test('explicit Arckép search and fetch run through the DSH web registry, scoped
   await f.run('check')
   await assert.rejects(search('one'))
   delete f.choices.search
-  assert.equal(await begin(f, claude).send(), null)
+  assert.equal(await begin(f, claude).send(), 'none')
   assert.equal(f.calls.filter(c => c.path.startsWith('/api/v1/tools/')).length, 4)
 })

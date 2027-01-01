@@ -50,7 +50,7 @@ Use the [device page](https://arckep.ru/dsh) to change the limit or permissions.
 
 The Host stores the device key under `ARCKEP_DSH_DEVICE_KEY`. Leave this name out of environment files. The browser receives the short code and public link. The polling secret and device key stay on the Host. Processes running as your OS user may access DSH's credential store. See [SECURITY.md](SECURITY.md).
 
-The Host uses HTTPS to arckep.ru. Safe reads may fall back to media.arckep.ru. Plugin-managed HTTP requests reject redirects. Chat and MCP use DSH's own transports. The Arckép route disables automatic model retries, uses a 27-minute chat timeout and a six-minute MCP call timeout. Retrying one tool order requires reusing its original `idempotency_key`. Changing the key can create another order.
+The Host uses HTTPS to arckep.ru. After a successful read through media.arckep.ru during an outage, new chats use that endpoint. Each started step keeps its original destination. Plugin-managed HTTP requests reject redirects. Chat and MCP use DSH's own transports. The Arckép route disables automatic model retries, uses a 27-minute chat timeout and a six-minute MCP call timeout. Retrying one tool order requires reusing its original `idempotency_key`. Changing the key can create another order.
 
 For local development run `npm ci`, `npm run check`, `npm test` and `npm pack --dry-run`. There is no install script or build step. The optional `DSH_ARCKEP_TEST_ORIGIN` is for a loopback balance mock only. Device features are disabled in this mode. Use disposable fake credentials.
 

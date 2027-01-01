@@ -81,6 +81,27 @@ for (const [label, options, failure] of [
   assert.equal(f.tools.size, 0)
 })
 
+for (const applied of [false, true]) test('a lost activation response recovers the same device, applied=' + applied, async t => {
+  const f = await fixture(t)
+  let attempts = 0
+  f.routes['/api/v1/dsh/activate'] = () => ++attempts === 1 ? json(502, {}) : json(200, PROFILE)
+  f.routes['/api/v1/dsh/device'] = () => applied ? json(200, PROFILE)
+    : json(403, { detail: { error_code: 'DSH_ACTIVATION_REQUIRED' } })
+  const { account } = await f.run('connect')
+  assert.equal(account.profile.id, PROFILE.id)
+  assert.equal(attempts, applied ? 1 : 2)
+  assert.equal(f.calls.filter(c => c.path.endsWith('/poll')).length, 1)
+  assert.equal(f.storage.get(DEVICE_KEY), OTHER_KEY)
+})
+
+test('an interactive switch waits for a background check', async t => {
+  const f = await fixture(t)
+  await f.run('connect')
+  f.account.source.refresh()
+  const result = await f.run('media')
+  assert.equal(result.account.paused.media, true)
+})
+
 for (const offline of [false, true]) test('disconnect revokes this device only, offline=' + offline, async t => {
   const f = await fixture(t, { connected: true })
   await f.run('check')

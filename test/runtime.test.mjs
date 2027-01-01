@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { setImmediate as tick } from 'node:timers/promises'
 import { DEVICE_KEY, MCP_AUTH } from '../lib/api.js'
-import { BASE_URL, parseCatalog, profile } from '../lib/catalog.js'
+import { BACKUP_URL, BASE_URL, parseCatalog, profile } from '../lib/catalog.js'
 import { json, OTHER_KEY } from './helpers.mjs'
 import { CLAUDE, FLASH, fixture, MODELS, PROFILE } from './device-fixture.mjs'
 
@@ -29,7 +29,8 @@ test('catalog retains Claude, maps only accepted levels, honors vision, omits un
   const [claude, flash, noEffort, unknown] = provider.models
   assert.deepEqual(claude.reasoningEfforts, { low: 'low', high: 'high', xhigh: 'xhigh', max: 'max' })
   assert.equal(claude.contextWindow, 1_000_000)
-  assert.equal(claude.maxTokens, 128_000)
+  assert.equal(parsed[0].maxTokens, 128_000)
+  assert.equal(claude.maxTokens, undefined)
   assert.deepEqual(claude.input, ['text', 'image'])
   assert.equal(flash.maxTokens, undefined)
   assert.deepEqual(flash.input, ['text'])
@@ -57,6 +58,37 @@ for (const [description, options, expected] of [
   await f.run('select', { model: CLAUDE.id })
   assert.deepEqual(f.selection(), { provider: 'arckep', model: CLAUDE.id })
   assert.ok(!f.calls.some(c => c.path.includes('completions')))
+})
+
+test('a successful backup read routes only the next chat, never a retry of an old step', async t => {
+  const f = await fixture(t)
+  await f.run('connect')
+  const agent = { session: { id: call.sessionId } }
+  const options = { ...call, signal: new AbortController().signal }
+  const prep = step => f.ctx.waterfall('agent/pre-step', {
+    agent, modelSelection: call, signal: options.signal, turn: 1, step,
+  }, () => true)
+  async function send(baseURL) {
+    return Array.fromAsync(stream(f.ctx, options, async function* () {
+      const id = transfer(f.ctx, { ...options, baseURL }).get('Idempotency-Key')
+      yield { type: 'finish', reason: { kind: 'stop' }, id }
+    }))
+  }
+  await prep(1)
+  const old = await send(BASE_URL)
+  f.routes['/api/v1/dsh/device'] = ({ url }) => url.host === 'media.arckep.ru' ? json(200, PROFILE) : json(502, {})
+  await f.run('check')
+  assert.equal(f.providers.get('arckep').baseURL, BACKUP_URL)
+  assert.equal(f.tools.get('arckep_media').url, BASE_URL + '/mcp')
+  await prep(1)
+  await assert.rejects(send(BACKUP_URL), /connection changed/)
+  await prep(2)
+  const current = await send(BACKUP_URL)
+  assert.notEqual(current[0].id, old[0].id)
+  f.routes['/api/v1/dsh/device'] = ({ url }) => url.host === 'arckep.ru' ? json(200, PROFILE) : json(502, {})
+  await f.run('check')
+  assert.equal(f.providers.get('arckep').baseURL, BASE_URL)
+  await assert.rejects(send(BASE_URL), /connection changed/)
 })
 
 test('name conflict does not replace another provider, still refreshes balance', async t => {

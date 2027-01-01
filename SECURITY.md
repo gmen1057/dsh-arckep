@@ -40,8 +40,8 @@ The old `ARCKEP_API_KEY` is for the balance widget only. Give it only `balance:r
 Device login stores a separate `ARCKEP_DSH_DEVICE_KEY`. Keep that name out of the environment.
 Local tool pauses use a separate non-secret preference record, `ARCKEP_DSH_PAUSED`.
 Only connect trusted DSH profiles. All authenticated browsers of that profile share the account,
-including control of the connection and access to retrieved replies. The agent can spend within
-the server-enforced permissions and total limit without a separate Arckép prompt per call.
+including control of the connection and access to retrieved replies. Agents can spend the available wallet
+balance on permitted operations without a separate Arckép prompt per call.
 Use the website for revocation and lasting permission changes. Local pauses govern this plugin only.
 
 ## Supported versions

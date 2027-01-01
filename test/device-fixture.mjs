@@ -12,7 +12,7 @@ export const FLOW = {
 }
 export const PROFILE = {
   id: 55, name: 'DeepSeek Harness', spent_rub: '100.50', reserved_rub: '30.25',
-  limit_rub: '200', remaining_rub: '69.25', media: true, search: true,
+  media: true, search: true,
 }
 export const CLAUDE = {
   id: 'anthropic/claude-opus-5-6', name: 'Claude Opus 5.6', type: 'chat',

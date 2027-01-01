@@ -334,7 +334,7 @@ test('the badge starts device login and only the short code reaches the link', a
     await m.click(m.$('.dsh-ark-side'))
     const panel = () => m.panels()[0]
     const button = label => [...panel().querySelectorAll('button')].find(b => b.textContent === label)
-    assert.match(panel().textContent, /without further confirmation/)
+    assert.match(panel().textContent, /without asking for confirmation on each request/)
     m.fetchImpl.answer(200, { ok: true })
     m.fetchImpl.answer(200, serverState({ device: pending }))
     await m.click(button('Connect'))
@@ -351,13 +351,13 @@ test('the badge starts device login and only the short code reaches the link', a
   } finally { await m.dispose() }
 })
 
-test('device UI distinguishes wallet and headroom, renders rates and retrieves an interrupted reply as text', async () => {
+test('device UI distinguishes spending and reservations, renders rates and retrieves an interrupted reply as text', async () => {
   const m = await mount()
   try {
     const device = {
       manage: 'https://arckep.ru/dsh', stored: true, chat: true, paused: { media: false }, failures: [],
       tools: { media: true, search: false }, unknown: [{ id: 'request-1', model: 'Claude' }],
-      profile: { id: 42, spent_rub: '105', limit_rub: '500', reserved_rub: '95', remaining_rub: '300', media: true, search: false },
+      profile: { id: 42, spent_rub: '105', reserved_rub: '95', media: true, search: false },
       models: [{ name: 'Claude', id: 'claude', price: { input: '42.7', output: '100' } }],
     }
     m.fetchImpl.fallback = { status: 200, body: serverState({ device }) }
@@ -366,7 +366,11 @@ test('device UI distinguishes wallet and headroom, renders rates and retrieves a
     const card = m.$('section[aria-label="Arckép"]')
     const button = label => [...card.querySelectorAll('button')].find(b => b.textContent === label)
     assert.match(card.textContent, /#42/)
-    assert.match(card.textContent, /300\.00/)
+    assert.match(card.textContent, /105\.00/)
+    assert.match(card.textContent, /95\.00/)
+    assert.match(card.textContent, /via MCP/)
+    assert.match(card.textContent, /still work with this off/)
+    assert.doesNotMatch(card.textContent, /limit|undefined/i)
     assert.match(m.$('.dsh-ark-settings').textContent, /1,234\.50/)
     assert.match(card.textContent, /42\.7 \/ 100/)
     assert.equal(m.$('input[type=password]'), null)

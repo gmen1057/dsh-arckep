@@ -11,7 +11,7 @@ Connect [Arckép](https://arckep.ru/dsh) to [DeepSeek Harness](https://github.co
 
 ## Install or upgrade
 
-To test the 1.1.1 release candidate, enter the absolute path to `dsh-arckep-1.1.1.tgz` in Add plugin. Until release, npm may still supply the older balance widget. Target versions are DSH 0.4.0-rc.2 and Node.js 24.22.3 or later in the 24 series, or Node.js 26.13.1 and newer. Run these commands after release in the same profile where you use DSH.
+To test the 1.1.2 release archive, enter the archive URL or absolute path to `dsh-arckep-1.1.2.tgz` in Add plugin. Target versions are DSH 0.4.0-rc.2 and Node.js 24.22.3 or later in the 24 series, or Node.js 26.13.1 and newer. Run these commands in the same profile where you use DSH.
 
 ```sh
 dsh plugin --profile web add dsh-arckep

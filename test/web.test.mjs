@@ -33,6 +33,8 @@ test('DSH Automatic uses native search only on primary model requests, an explic
     '/api/v1/models': () => json(200, { data: [CLAUDE, { ...FLASH, web_search_mode: 'arckep' }] }),
   } })
   await f.run('connect')
+  const { device } = await f.account.getState()
+  assert.deepEqual(device.models.map(m => [m.id, m.nativeSearch]), [[CLAUDE.id, true], [FLASH.id, false]])
   assert.deepEqual(f.web.listProviders().search.map(p => p.id), ['arckep'])
   assert.deepEqual(f.web.listProviders().fetch.map(p => p.id), ['arckep'])
   assert.equal(f.tools.has('arckep_search'), false)

@@ -9,7 +9,7 @@ const libFiles = readdirSync(new URL('../lib/', import.meta.url)).filter(name =>
 
 test('package metadata', () => {
   assert.equal(pkg.name, 'dsh-arckep')
-  assert.equal(pkg.version, '1.1.0')
+  assert.equal(pkg.version, '1.1.1')
   assert.equal(pkg.license, 'MIT')
   assert.equal(pkg.type, 'module')
   assert.equal(pkg.main, 'lib/index.js')

@@ -358,7 +358,10 @@ test('device UI distinguishes spending and reservations, renders rates and retri
       manage: 'https://arckep.ru/dsh', stored: true, chat: true, paused: { media: false }, failures: [],
       tools: { media: true, search: false }, unknown: [{ id: 'request-1', model: 'Claude' }],
       profile: { id: 42, spent_rub: '105', reserved_rub: '95', media: true, search: true },
-      models: [{ name: 'Claude', id: 'claude', price: { input: '42.7', output: '100' } }],
+      models: [
+        { name: 'Claude', id: 'claude', nativeSearch: true, price: { input: '42.7', output: '100' } },
+        { name: 'Qwen3 Coder', id: 'coder', nativeSearch: false, price: { input: '10', output: '20' } },
+      ],
     }
     m.fetchImpl.fallback = { status: 200, body: serverState({ device }) }
     await act(async () => { m.controller.start() })
@@ -369,7 +372,16 @@ test('device UI distinguishes spending and reservations, renders rates and retri
     assert.match(card.textContent, /105\.00/)
     assert.match(card.textContent, /95\.00/)
     assert.match(card.textContent, /via MCP/)
-    assert.match(card.textContent, /Automatic.*own search.*Web search and fetch/)
+    assert.match(card.textContent, /Automatic in Arckép chats.*own search.*rates.*DeepSeek Search API.*stays off.*Web search and fetch/)
+    const preview = card.querySelector('select')
+    const choose = id => act(async () => {
+      preview.value = id
+      preview.dispatchEvent(new dom.window.Event('change', { bubbles: true }))
+    })
+    await choose('coder')
+    assert.match(card.textContent, /Automatic leaves search off/)
+    assert.doesNotMatch(card.textContent, /can use its own search/)
+    await choose('claude')
     assert.doesNotMatch(card.textContent, /limit|undefined/i)
     assert.match(m.$('.dsh-ark-settings').textContent, /1,234\.50/)
     assert.match(card.textContent, /42\.7 \/ 100/)

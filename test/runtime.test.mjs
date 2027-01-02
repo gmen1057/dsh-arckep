@@ -13,12 +13,22 @@ const transfer = (ctx, request) => {
 }
 const stream = (ctx, options, next) => ctx.waterfall('llm/stream', options, next)
 
-test('catalog retains Claude, maps only accepted levels, honors vision, omits unknown output limit', () => {
-  const data = [...MODELS.data, { ...CLAUDE, id: 'anthropic/claude-opus-5', reasoning_efforts: null },
+test('catalog retains Claude, forwards published output limits, maps only accepted levels, honors vision, omits unknown output limit', () => {
+  const helium = {
+    ...CLAUDE, id: 'google-ai-studio/gemini-helium', name: 'Gemini Helium',
+    context_window: 1_048_576, max_output_tokens: 65_536,
+    reasoning_efforts: ['minimal', 'low', 'medium', 'high', 'xhigh'],
+  }
+  const qwen4 = {
+    ...CLAUDE, id: 'qwen/qwen4-max', name: 'Qwen 4 Max',
+    context_window: 1_000_000, max_output_tokens: 262_144,
+    reasoning_efforts: ['none', 'low', 'high', 'xhigh'],
+  }
+  const data = [...MODELS.data, helium, qwen4, { ...CLAUDE, id: 'anthropic/claude-opus-5', reasoning_efforts: null },
     { ...FLASH, id: 'future/one', reasoning_efforts: ['none', 'future'] }, CLAUDE, { ...FLASH, id: 'invalid id' }]
   const parsed = parseCatalog({ data })
   const provider = profile(parsed)
-  assert.equal(provider.models.length, 4)
+  assert.equal(provider.models.length, 6)
   assert.deepEqual(provider.retryPolicy, { mode: 'normal', maxRetries: 0 })
   assert.equal(provider.streamIdleTimeoutMs, 1620000)
   assert.equal(provider.timeoutMs, 1620000)
@@ -26,15 +36,17 @@ test('catalog retains Claude, maps only accepted levels, honors vision, omits un
   assert.equal(provider.apiKeyEnv, DEVICE_KEY)
   assert.equal(provider.api, 'openai-completions')
   assert.equal(provider.reasoning, undefined)
-  const [claude, flash, noEffort, unknown] = provider.models
+  const [claude, flash, gemini, qwen, noEffort, unknown] = provider.models
   assert.deepEqual(claude.reasoningEfforts, { low: 'low', high: 'high', xhigh: 'xhigh', max: 'max' })
   assert.equal(claude.contextWindow, 1_000_000)
   assert.equal(parsed[0].maxTokens, 128_000)
-  assert.equal(claude.maxTokens, undefined)
+  assert.equal(claude.maxTokens, 128_000)
   assert.deepEqual(claude.input, ['text', 'image'])
   assert.equal(flash.maxTokens, undefined)
   assert.deepEqual(flash.input, ['text'])
   assert.deepEqual(flash.reasoningEfforts, { minimal: 'minimal', low: 'low', high: 'high' })
+  assert.equal(gemini.maxTokens, 65_536)
+  assert.equal(qwen.maxTokens, 262_144)
   assert.equal(noEffort.reasoningEfforts, false)
   assert.equal(unknown.reasoningEfforts, false)
   assert.equal(parsed[1].price.input_night, '19.875')
@@ -247,6 +259,31 @@ for (const partial of [false, true]) test('lost stream yields a recovery ID and 
   assert.equal(f.calls.at(-1).init.headers.authorization, 'Bearer ' + OTHER_KEY)
   assert.doesNotMatch(JSON.stringify(await f.account.getState()), /retrieved text/)
   await assert.rejects(f.account.command({ action: 'recover', id: '../../bad' }), /invalid_operation/)
+})
+
+test('pre-stream 4xx rejection does not record an unknown operation, while 5xx or mid-stream failure still does', async t => {
+  const f = await fixture(t)
+  await f.run('connect')
+  for (const status of [400, 402, 403, 422]) {
+    await Array.fromAsync(stream(f.ctx, call, async function* () {
+      transfer(f.ctx, call)
+      yield { type: 'usage', usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0 } }
+      yield { type: 'finish', reason: { kind: 'error', failure: { code: 'INVALID_REQUEST', status } } }
+    }))
+  }
+  assert.deepEqual(f.account.source.snapshot().account.unknown, [])
+  let midStreamId
+  await Array.fromAsync(stream(f.ctx, call, async function* () {
+    midStreamId = transfer(f.ctx, call).get('Idempotency-Key')
+    yield { type: 'text-delta', index: 0, text: 'hi' }
+    yield { type: 'finish', reason: { kind: 'error', failure: { code: 'INVALID_REQUEST', status: 400 } } }
+  }))
+  let serverErrId
+  await Array.fromAsync(stream(f.ctx, call, async function* () {
+    serverErrId = transfer(f.ctx, call).get('Idempotency-Key')
+    yield { type: 'finish', reason: { kind: 'error', failure: { code: 'SERVER', status: 500 } } }
+  }))
+  assert.deepEqual(f.account.source.snapshot().account.unknown.map(u => u.id), [serverErrId, midStreamId])
 })
 
 test('forced repeated attempts of the same failed step reuse its ID, next step does not', async t => {

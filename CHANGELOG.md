@@ -4,7 +4,12 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [1.1.1] - Unreleased
+## [1.1.2] - 2027-01-02
+
+- Forward each model's published `max_output_tokens` to DSH as `maxTokens`, fixing HTTP 400 errors on models with limits below DSH's 128 000 fallback (Gemini, Claude Haiku 4.5, Qwen 3 Coder / 3.7 Flash, Hy4, Muse Glimmer) and preserving full output ceilings on higher-limit models.
+- Do not record pre-stream HTTP 400/401/402/403/404/422 rejections as interrupted requests needing recovery.
+
+## [1.1.1] - 2027-01-02
 
 - Select Arckép DeepSeek Flash on connection in an empty DSH Web profile. Check both DeepSeek sign-in and API key status before replacing the stock default.
 - Explain the Automatic search exception for Arckép chats and show whether the model in the picker supports built-in search.

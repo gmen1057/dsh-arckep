@@ -1,4 +1,5 @@
 import { Context } from '@deepseek-ai/cordis'
+import { DeepSeekAuth } from '@deepseek-ai/dsh-deepseek-auth'
 import { WebRuntime } from '@deepseek-ai/dsh-web'
 import { setImmediate as tick } from 'node:timers/promises'
 import { createApiClient, DEVICE_KEY, KEY_NAME } from '../lib/api.js'
@@ -39,6 +40,7 @@ export async function fixture(t, options = {}) {
   const ctx = new Context()
   const storage = new Map([[KEY_NAME, KEY]])
   if (options.connected) storage.set(DEVICE_KEY, OTHER_KEY)
+  if (options.signedIn === 'api-key') storage.set('DEEPSEEK_API_KEY', 'test-only')
   const supplied = ref => ref === DEVICE_KEY && options.env
   const credentials = {
     describe: async ref => ({ writable: !supplied(ref), configured: storage.has(ref) }),
@@ -66,9 +68,15 @@ export async function fixture(t, options = {}) {
     searchProvider: { get: () => choices.search },
     fetchProvider: { get: () => choices.fetch },
   })
-  if (!options.noAuth) ctx.provide('deepseekAuth', {
-    candidates: () => ['account', 'api-key'].map(kind => ({ kind, configured: async () => options.signedIn === kind })),
-  })
+  if (!options.noAuth) {
+    // With the stock routes mounted, DSH filters candidates by the billing route.
+    const auth = new DeepSeekAuth(ctx)
+    auth.connect('api-key', 'deepseek-official', () => ({ baseURL: 'https://example.org' }))
+    auth.connect('account', 'deepseek-account', () => ({ baseURL: options.unresolved ? '' : 'https://example.org' }))
+    ctx.provide('deepseekAccount', {
+      resolveRequestCredential: async () => options.signedIn === 'account' ? {} : undefined,
+    })
+  }
   ctx.provide('llm', {
     listProviders: () => [...providers.keys(), ...options.foreign ?? []].map(id => ({ id })),
     listConfigurableProviders: () => [],

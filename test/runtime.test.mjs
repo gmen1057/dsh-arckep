@@ -44,15 +44,23 @@ test('catalog retains Claude, maps only accepted levels, honors vision, omits un
 
 for (const [description, options, expected] of [
   ['stock empty Web profile', {}, FLASH.id],
+  ['blank selection', { selection: {} }, FLASH.id],
+  ['blank selection with a signed-in account', { selection: {}, signedIn: 'account' }, undefined],
   ['DeepSeek account', { signedIn: 'account' }, 'deepseek-flash'],
   ['native key', { signedIn: 'api-key' }, 'deepseek-flash'],
   ['unknown auth', { noAuth: true }, 'deepseek-flash'],
+  ['unresolved account route', { unresolved: true }, 'deepseek-flash'],
+  ['custom effort', { selection: { provider: 'deepseek-official', model: 'deepseek-flash', reasoningEffort: 'high' } }, 'deepseek-flash'],
+  ['Flash missing', { routes: { '/api/v1/models': () => json(200, { data: [CLAUDE] }) } }, 'deepseek-flash'],
   ['another provider', { foreign: ['custom'] }, 'deepseek-flash'],
   ['other selection', { selection: { provider: 'custom', model: 'chosen' } }, 'chosen'],
 ]) test('preserves selection when needed, ' + description, async t => {
   const f = await fixture(t, options)
-  await f.run('connect')
-  assert.equal(f.selection().model, expected)
+  const original = f.selection()
+  const view = await f.run('connect')
+  assert.equal(view.account.chat, true)
+  assert.deepEqual(f.selection(), expected === FLASH.id ? { provider: 'arckep', model: FLASH.id } : original)
+  assert.equal(view.account.selected, expected === FLASH.id ? FLASH.id : null)
   await f.run('select', { model: 'not-listed' })
   assert.equal(f.selection().model, expected)
   await f.run('select', { model: CLAUDE.id })

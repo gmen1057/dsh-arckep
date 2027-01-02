@@ -4,7 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [1.1.0] - Unreleased
+## [1.1.1] - Unreleased
+
+- Select Arckép DeepSeek Flash on connection in an empty DSH Web profile. Check both DeepSeek sign-in and API key status before replacing the stock default.
+- Explain the Automatic search exception for Arckép chats and show whether the model in the picker supports built-in search.
+- Keep the model picker at its normal height so the search explanation stays in view.
+
+## [1.1.0] - Test archive
 
 - Use the selected Arckép model's own search in Automatic when supported. An explicit DSH search provider replaces it.
 - Offer Arckép search and page retrieval in DSH's standard web settings. Only media uses on-demand MCP tools and remains off until enabled.

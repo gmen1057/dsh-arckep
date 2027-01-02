@@ -11,7 +11,7 @@ Connect [Arckép](https://arckep.ru/dsh) to [DeepSeek Harness](https://github.co
 
 ## Install or upgrade
 
-This is the 1.1.0 release candidate. For pre-release testing, install https://arckep.ru/dsh/dsh-arckep-1.1.0.tgz in Add plugin and request a fresh code. Until release, npm may still supply the older balance widget. Target versions are DSH 0.4.0-rc.2 and Node.js 24.22.3 or later in the 24 series, or Node.js 26.13.1 and newer. Run these commands after release in the same profile where you use DSH.
+To test the 1.1.1 release candidate, enter the absolute path to `dsh-arckep-1.1.1.tgz` in Add plugin. Until release, npm may still supply the older balance widget. Target versions are DSH 0.4.0-rc.2 and Node.js 24.22.3 or later in the 24 series, or Node.js 26.13.1 and newer. Run these commands after release in the same profile where you use DSH.
 
 ```sh
 dsh plugin --profile web add dsh-arckep
@@ -35,7 +35,7 @@ The catalog comes from Arckép, including available Claude models. Image input a
 
 Click the amount in the header or sidebar for the wallet balance, device spending and pending reservations. The 30-day spending summary can differ from lifetime spending.
 
-**Search.** On **Automatic**, Arckép chat models can decide when to use their own search. Fees depend on the model. The plugin does not select a fallback for models without native search.
+**Search.** The general DSH hint about DeepSeek Search API on **Automatic** does not apply to Arckép chats. Models can decide when to use their own search at their own rates. If a model has no built-in search, Automatic leaves search off. Check the model in **Settings → Arckép** to see which applies.
 
 To use DSH search instead, choose a service under **Plugins → Web search and fetch → Web search provider**. The plugin respects existing selections. Choose **Automatic** to return to model search. Set page retrieval separately under **Web fetch provider**. Selecting Arckép costs ₽0.10 per search with results or page returned, on top of chat charges. These Arckép services work only in Arckép chats.
 
